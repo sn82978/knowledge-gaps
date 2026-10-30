@@ -1,0 +1,2 @@
+first_topic: Davies-Bouldin = 3.2721
+last_topic: Davies-Bouldin = 6.4282

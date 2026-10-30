@@ -1,0 +1,11 @@
+topic_type,n_samples,mean_silhouette,intra_cosine_sim
+Waves & Sound,64,0.2211,0.8652
+Optics,222,0.184,0.8499
+Electromagnetism,197,0.136,0.8423
+Fluid Dynamics,47,0.0958,0.8448
+Nuclear Physics,89,0.0887,0.8274
+Quantum Mechanics,74,0.0822,0.8355
+Thermodynamics,161,0.0556,0.837
+Mechanics,382,0.0341,0.832
+Relativity,53,0.01,0.8288
+Other,10,-0.0233,0.8148

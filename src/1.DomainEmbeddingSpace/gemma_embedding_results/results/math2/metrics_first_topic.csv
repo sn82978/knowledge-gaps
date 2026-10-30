@@ -1,0 +1,10 @@
+topic_type,n_samples,mean_silhouette,intra_cosine_sim
+Geometry,8313,0.2864,0.8664
+Statistics,244,0.214,0.8644
+Calculus,163,0.1564,0.863
+Precalculus,128,0.1179,0.8611
+Number Theory,5195,0.0346,0.8633
+Unknown,1,0.0,
+Math Word Problems,50,-0.0527,0.8128
+Algebra,7859,-0.0541,0.84
+Discrete Mathematics,5864,-0.0613,0.8333
