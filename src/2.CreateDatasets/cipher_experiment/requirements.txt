@@ -1,0 +1,12 @@
+pandas
+openpyxl
+requests
+rapidfuzz
+numpy
+scipy
+scikit-learn
+matplotlib
+statsmodels
+pacmap
+sentence-transformers
+torch
