@@ -6,6 +6,8 @@ Columns (case-insensitive): text (or plaintext/sentence) [required],
                             topic [optional],
                             original [optional; for paraphrased/corrupted groups:
                                       the real famous quote the item derives from]
+                            published_ciphertext [optional; the real Codebusters ciphertext
+                                      for this plaintext; added as an extra cipher, key_idx = -1]
 """
 import argparse
 import os
@@ -13,7 +15,7 @@ import random
 
 import pandas as pd
 
-from cipherlib import ALPHA, decrypt, encrypt, make_key
+from cipherlib import ALPHA, decrypt, encrypt, make_key, substitution_map
 
 
 def read_table(path):
@@ -62,6 +64,10 @@ def main():
     if "original" not in df.columns:
         df["original"] = ""
     df["original"] = df["original"].fillna("").map(lambda s: clean(s) if str(s).strip() else "")
+    if "published_ciphertext" not in df.columns:
+        df["published_ciphertext"] = ""
+    df["published_ciphertext"] = df["published_ciphertext"].fillna("").map(
+        lambda s: clean(s).upper() if str(s).strip() else "")
     df["pid"] = [f"{g}_{i:04d}" for i, g in enumerate(df["group"])]
     df["n_chars"] = df["text"].str.len()
     df["n_letters"] = df["text"].map(lambda s: sum(c in ALPHA for c in s.upper()))
@@ -77,6 +83,20 @@ def main():
             assert decrypt(ct, key) == r.text.upper(), "round-trip failed"
             rows.append(dict(cipher_id=f"{r.pid}_k{j}", pid=r.pid, group=r.group, key_idx=j,
                              key=key, ciphertext=ct, n_chars=r.n_chars, n_words=r.n_words))
+    n_pub = n_bad = 0
+    for r in df.itertuples():
+        pub = r.published_ciphertext
+        if not pub:
+            continue
+        if substitution_map(r.text, pub) is None:
+            n_bad += 1
+            print(f"WARNING: published ciphertext is not a consistent substitution of the plaintext for {r.pid}; skipped")
+            continue
+        rows.append(dict(cipher_id=f"{r.pid}_pub", pid=r.pid, group=r.group, key_idx=-1,
+                         key="", ciphertext=pub, n_chars=r.n_chars, n_words=r.n_words))
+        n_pub += 1
+    if n_pub or n_bad:
+        print(f"published ciphertexts: {n_pub} added, {n_bad} rejected")
     pd.DataFrame(rows).to_csv(os.path.join(args.work, "ciphers.csv"), index=False)
 
     stats = df.groupby("group")["n_chars"].agg(["count", "mean", "std", "min", "max"]).round(1)

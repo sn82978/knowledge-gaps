@@ -117,7 +117,8 @@ def main():
     sc = pd.read_csv(os.path.join(W, "scores.csv"), keep_default_na=False)
     ci = pd.read_csv(os.path.join(W, "ciphers.csv"))
     sc["char_acc"] = sc["char_acc"].astype(float)
-    full = sc[sc["prefix"] == 0].merge(ci[["cipher_id", "ciphertext"]], on="cipher_id")
+    sc["key_idx"] = pd.to_numeric(sc["key_idx"])
+    full = sc[(sc["prefix"] == 0) & (sc["key_idx"] >= 0)].merge(ci[["cipher_id", "ciphertext"]], on="cipher_id")
 
     # ---- 1. plaintext embeddings and map -------------------------------------------------
     E = embed_cached(pt["text"].tolist(), os.path.join(W, "emb_plain.npy"), args)
@@ -164,6 +165,9 @@ def main():
     # ---- 4. accuracy vs distance -----------------------------------------------------------
     lines = []
     for name, mask in [("all items", np.ones(len(pt), bool)), ("excluding reference group", ~is_ref)]:
+        if mask.sum() < 3:
+            lines.append(f"(skipped {name}: fewer than 3 items)")
+            continue
         rho, p = spearmanr(pt.loc[mask, "dist_ref"], pt.loc[mask, "char_acc"])
         lines.append(f"Spearman(dist_ref, char_acc), {name}: rho={rho:.3f}, p={p:.3g}, n={mask.sum()}")
     try:

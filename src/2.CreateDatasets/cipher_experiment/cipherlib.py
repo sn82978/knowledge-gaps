@@ -28,3 +28,22 @@ def decrypt(ct, key):
 def norm(s):
     """Uppercase, every run of non-letters -> one space. Used for all scoring."""
     return re.sub(r"[^A-Z]+", " ", str(s).upper()).strip()
+
+
+def substitution_map(plain, cipher):
+    """{plain_letter: cipher_letter} if `cipher` is a consistent one-to-one letter
+    substitution of `plain` (non-letters identical), else None."""
+    p, c = plain.upper(), cipher.upper()
+    if len(p) != len(c):
+        return None
+    fwd, rev = {}, {}
+    for a, b in zip(p, c):
+        if (a in ALPHA) != (b in ALPHA):
+            return None
+        if a not in ALPHA:
+            if a != b:
+                return None
+            continue
+        if fwd.setdefault(a, b) != b or rev.setdefault(b, a) != a:
+            return None
+    return fwd

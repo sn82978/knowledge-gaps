@@ -66,7 +66,7 @@ def main():
     sc = pd.DataFrame(rows)
     sc.to_csv(os.path.join(args.work, "scores.csv"), index=False)
 
-    full = sc[sc["prefix"] == 0]
+    full = sc[(sc["prefix"] == 0) & (sc["key_idx"] >= 0)]  # fresh keys only
     agg = {"char_acc": ["mean", "std"], "word_acc": "mean", "exact": "mean", "wordlen_match": "mean"}
     if "snapback" in full:
         agg["snapback"] = "mean"
@@ -75,6 +75,16 @@ def main():
     byp = byp.rename(columns={"char_acc_std": "char_acc_sd"}).reset_index()
     byp = pt.reset_index()[["pid", "group", "text", "n_chars", "n_words"]].merge(byp, on="pid")
     byp.to_csv(os.path.join(args.work, "scores_by_plaintext.csv"), index=False)
+
+    pub = sc[(sc["prefix"] == 0) & (sc["key_idx"] < 0)]
+    if len(pub):
+        cmp = (pub.groupby("pid")["char_acc"].mean().rename("acc_published").to_frame()
+               .join(full.groupby("pid")["char_acc"].mean().rename("acc_fresh"), how="inner"))
+        cmp["diff"] = cmp["acc_published"] - cmp["acc_fresh"]
+        cmp = cmp.join(pt[["group"]]).reset_index()
+        cmp.to_csv(os.path.join(args.work, "published_vs_fresh.csv"), index=False)
+        print("\npublished minus fresh-key accuracy (positive => published cipher is easier, suggests memorization):")
+        print(cmp.groupby("group")[["acc_published", "acc_fresh", "diff"]].mean().round(3).to_string())
 
     print(full.groupby("group")[["char_acc", "word_acc", "exact", "wordlen_match"]].mean().round(3).to_string())
     print(f"wrote scores.csv ({len(sc)} rows) and scores_by_plaintext.csv ({len(byp)} rows)")
