@@ -147,6 +147,9 @@ def main():
                                   n_chars=("n_chars", "mean")).round(3)
     if "snapback" in pt:
         tab["snapback"] = pt.groupby("group")["snapback"].mean().round(3)
+    for extra in ("completion", "char_acc_strict", "tokens_per_char"):
+        if extra in pt.columns:
+            tab[extra] = pt.groupby("group")[extra].mean().round(3)
     intra = {g: mean_pairwise_cos(E[(pt["group"] == g).values]) for g in tab.index}
     tab["intra_cosine"] = pd.Series(intra).round(4)
     tab.to_csv(f"{W}/group_summary.csv")
@@ -154,7 +157,7 @@ def main():
 
     fig, ax = plt.subplots(figsize=(10, 6))
     groups = list(tab.index)
-    ax.boxplot([pt.loc[pt["group"] == g, "char_acc"] for g in groups])
+    ax.boxplot([pt.loc[pt["group"] == g, "char_acc"].dropna() for g in groups])
     ax.set_xticklabels(groups)
     ax.set_ylabel("char accuracy (mean over keys)")
     ax.set_title("Decode accuracy by group")
@@ -164,12 +167,14 @@ def main():
 
     # ---- 4. accuracy vs distance -----------------------------------------------------------
     lines = []
-    for name, mask in [("all items", np.ones(len(pt), bool)), ("excluding reference group", ~is_ref)]:
-        if mask.sum() < 3:
-            lines.append(f"(skipped {name}: fewer than 3 items)")
-            continue
-        rho, p = spearmanr(pt.loc[mask, "dist_ref"], pt.loc[mask, "char_acc"])
-        lines.append(f"Spearman(dist_ref, char_acc), {name}: rho={rho:.3f}, p={p:.3g}, n={mask.sum()}")
+    for outcome in [c for c in ("char_acc", "completion", "tokens_per_char") if c in pt.columns]:
+        for name, mask in [("all items", np.ones(len(pt), bool)), ("excluding reference group", ~is_ref)]:
+            mask = mask & pt[outcome].notna().values
+            if mask.sum() < 3:
+                lines.append(f"(skipped {outcome}, {name}: fewer than 3 items)")
+                continue
+            rho, p = spearmanr(pt.loc[mask, "dist_ref"], pt.loc[mask, outcome])
+            lines.append(f"Spearman(dist_ref, {outcome}), {name}: rho={rho:.3f}, p={p:.3g}, n={mask.sum()}")
     try:
         import statsmodels.formula.api as smf
         d = full.merge(pt[["pid", "dist_ref"]], on="pid")
